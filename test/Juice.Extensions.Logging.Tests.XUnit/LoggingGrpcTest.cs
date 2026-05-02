@@ -6,12 +6,11 @@ using Juice.XUnit;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Xunit.Abstractions;
 
 namespace Juice.Extensions.Logging.Tests.XUnit
 {
 
-    [TestCaseOrderer("Juice.XUnit.PriorityOrderer", "Juice.XUnit")]
+    [TestCaseOrderer(typeof(PriorityOrderer))]
     public class LoggingGrpcTest
     {
         private readonly ITestOutputHelper _output;
