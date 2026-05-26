@@ -13,7 +13,6 @@ namespace Juice.Extensions.Logging.File
 
         private int _retainPolicyFileCount = 50;
         private int _maxFileSize = 5 * 1024 * 1024;
-        private int _counter = 0;
         private TimeSpan _bufferTime = TimeSpan.FromSeconds(5);
         private bool _includeScopes = false;
         private bool _includeCategories = false;
@@ -76,7 +75,6 @@ namespace Juice.Extensions.Logging.File
         /// </summary>
         private void BeginFile(string? fileName)
         {
-            _counter = 0;
             var month = DateTimeOffset.Now.ToString("yyyy_MM");
             var newFile = string.IsNullOrEmpty(fileName)
                 ? GetUniqueFilePath(Path.Combine(_directory, month, DateTimeOffset.Now.ToString("yyyy_MM_dd-HHmmss")) + ".log")
@@ -97,7 +95,7 @@ namespace Juice.Extensions.Logging.File
 
         private static string GetUniqueFilePath(string filePath)
         {
-            string directory = Path.GetDirectoryName(filePath)!;
+            string directory = Path.GetDirectoryName(filePath) ?? Directory.GetCurrentDirectory();
             string fileName = Path.GetFileNameWithoutExtension(filePath);
             string extension = Path.GetExtension(filePath);
 
@@ -154,7 +152,7 @@ namespace Juice.Extensions.Logging.File
         {
             if (FileAPI.Exists(filePath))
             {
-                var newFile = GetUniqueFilePath(Path.Combine(Path.GetDirectoryName(filePath)!, Path.GetFileNameWithoutExtension(filePath) + "_" + state + Path.GetExtension(filePath)));
+                var newFile = GetUniqueFilePath(Path.Combine(Path.GetDirectoryName(filePath) ?? Directory.GetCurrentDirectory(), Path.GetFileNameWithoutExtension(filePath) + "_" + state + Path.GetExtension(filePath)));
                 
                 FileAPI.Move(filePath, newFile);
                 return newFile;
@@ -217,7 +215,7 @@ namespace Juice.Extensions.Logging.File
             }
             if (_sb.Length > 100000)
             {
-                _flushWaiter.Cancel();
+                _flushWaiter?.Cancel();
             }
         }
 
@@ -406,7 +404,7 @@ namespace Juice.Extensions.Logging.File
         #region Service
 
         protected CancellationTokenSource? _shutdown;
-        protected CancellationTokenSource _flushWaiter;
+        protected CancellationTokenSource? _flushWaiter;
         protected Task? _backgroundTask;
 
         /// <summary>

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -9,13 +10,13 @@ namespace Juice.Extensions.Logging.File
     internal class FileLoggerProvider : LoggerProvider
     {
 
-        private IOptionsMonitor<FileLoggerOptions> _optionsMonitor;
+        private readonly FileLoggerOptions _options;
 
-        public FileLoggerOptions Options => _optionsMonitor.CurrentValue;
+        public FileLoggerOptions Options => _options;
 
-        public FileLoggerProvider(IOptionsMonitor<FileLoggerOptions> optionsMonitor)
+        public FileLoggerProvider(IOptions<FileLoggerOptions> options)
         {
-            _optionsMonitor = optionsMonitor;
+            _options = options.Value;
         }
 
 
@@ -42,7 +43,15 @@ namespace Juice.Extensions.Logging.File
             }, entry.State);
 
             #endregion
-            GetFileLogger(serviceIdObj, serviceDescription).Write(log);
+            try
+            {
+                GetFileLogger(serviceIdObj, serviceDescription).Write(log);
+            }
+            catch (Exception ex)
+            {
+                // Handle exceptions from the logger to prevent application crashes
+                Trace.TraceError($"[FileLogger] Failed to write log entry: {ex}");
+            }
         }
 
         public override void ScopeStarted<TState>(string category, TState state, IExternalScopeProvider? scopeProvider)
@@ -66,7 +75,15 @@ namespace Juice.Extensions.Logging.File
             }, state);
 
             #endregion
-            GetFileLogger(serviceIdObj, serviceDescription).BeginScope(state);
+            try
+            {
+                GetFileLogger(serviceIdObj, serviceDescription).BeginScope(state);
+            }
+            catch (Exception ex)
+            {
+                // Handle exceptions from the logger to prevent application crashes
+                Trace.TraceError($"[FileLogger] Failed to start log scope: {ex}");
+            }
         }
 
         public override void ScopeDisposed<TState>(string category, TState state, IExternalScopeProvider? scopeProvider)
@@ -90,7 +107,15 @@ namespace Juice.Extensions.Logging.File
             }, state);
 
             #endregion
-            GetFileLogger(serviceIdObj, serviceDescription).EndScope(state);
+            try
+            {
+                GetFileLogger(serviceIdObj, serviceDescription).EndScope(state);
+            }
+            catch (Exception ex)
+            {
+                // Handle exceptions from the logger to prevent application crashes
+                Trace.TraceError($"[FileLogger] Failed to end log scope: {ex}");
+            }
         }
 
         private ConcurrentDictionary<Guid, FileLogger> _loggers = new ConcurrentDictionary<Guid, FileLogger>();
@@ -105,7 +130,9 @@ namespace Juice.Extensions.Logging.File
 
             return _loggers.GetOrAdd(serviceId, (id) =>
             {
-                var logger = new FileLogger(Path.Combine(Options.Directory!, serviceDescription ?? Options.GeneralName ?? "General"),
+                var directory = Options.Directory
+                    ?? throw new InvalidOperationException("FileLoggerOptions.Directory is not configured.");
+                var logger = new FileLogger(Path.Combine(directory, serviceDescription ?? Options.GeneralName ?? "General"),
                                        Options, !string.IsNullOrEmpty(serviceDescription));
                 logger.StartAsync().Wait();
                 return logger;
