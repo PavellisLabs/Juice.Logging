@@ -25,7 +25,7 @@
     <FinbuckleVersion>7.0.*</FinbuckleVersion>
     <SwashbuckleVersion>6.7.*</SwashbuckleVersion>
     <JuiceRefSuffix Condition="'$(JuiceRefSuffix)' == '' And '$(CI)' == ''">-alpha.*</JuiceRefSuffix>
-    <JuiceVersion>10.1.*$(JuiceRefSuffix)</JuiceVersion>
+    <JuiceVersion>10.15.*$(JuiceRefSuffix)</JuiceVersion>
     <JuiceTenantVersion>10.*$(JuiceRefSuffix)</JuiceTenantVersion>
     <XUnitVersion>3.*</XUnitVersion>
     <TestSdk>17.11.*</TestSdk>
